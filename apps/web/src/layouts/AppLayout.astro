@@ -118,7 +118,7 @@ const {
 const isAdmin = principal.role === "admin";
 
 /** The keys `NavIcon` draws and `current` is compared against. */
-type NavKey = "home" | "songs" | "events" | "takes" | "admin" | "me";
+type NavKey = "home" | "songs" | "events" | "setlists" | "takes" | "admin" | "me";
 
 // Home, then the band's things, then yours. Admin is deliberately NOT in this
 // list.
@@ -133,9 +133,15 @@ const navItems = [
   { key: "home", label: t.shell.nav.home, href: "/" },
   { key: "songs", label: t.shell.nav.songs, href: "/songs" },
   { key: "events", label: t.shell.nav.events, href: "/events" },
+  { key: "setlists", label: t.shell.nav.setlists, href: "/setlists" },
   { key: "takes", label: t.shell.nav.takes, href: "/takes" },
   { key: "me", label: t.shell.nav.me, href: "/me" },
 ] as const;
+
+// Setlists are in the sidebar but not in the phone's tab bar: the bar is
+// already full, and a setlist is something you set up at a desk, not on the
+// way to the rehearsal room. On a phone `/songs` links to it instead.
+const phoneNavItems = navItems.filter((item) => item.key !== "setlists");
 
 // Admin is its own SECTION of the sidebar, under a rule and its own label,
 // rather than a fifth peer of Songs and Events: it is a different mode of
@@ -159,11 +165,11 @@ const adminItems = [
 // front of it dropped Me from the bar and put Takes where it had been.
 const tabItems: readonly { key: NavKey; label: string; href: string }[] = isAdmin
   ? [
-      ...navItems.slice(0, -1),
+      ...phoneNavItems.slice(0, -1),
       { key: "admin", label: t.shell.nav.admin, href: "/admin" },
-      ...navItems.slice(-1),
+      ...phoneNavItems.slice(-1),
     ]
-  : navItems;
+  : phoneNavItems;
 ---
 
 <Layout title={title} description={description}>

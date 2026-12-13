@@ -16,6 +16,7 @@ import { favoritesRepo } from "@bandplate/db";
 import { formatShortDate, messages, validationMessage } from "@bandplate/i18n";
 import Banner from "@bandplate/ui/components/Banner.astro";
 import Field from "@bandplate/ui/components/Field.astro";
+import ListOrdered from "@lucide/astro/icons/list-ordered";
 import Plus from "@lucide/astro/icons/plus";
 import Search from "@lucide/astro/icons/search";
 import FavoriteToggle from "../../components/FavoriteToggle.astro";
@@ -220,6 +221,14 @@ function archivedHref(): string {
               hint={t.songs.tempoHint}
               error={createErrorField === "tempoBpm" ? createError : undefined}
             />
+            <Field
+              label={t.songs.timeSignatureLabel}
+              name="timeSignature"
+              autocomplete="off"
+              placeholder="4/4"
+              hint={t.songs.timeSignatureHint}
+              error={createErrorField === "timeSignature" ? createError : undefined}
+            />
           </div>
         </div>
         <div class="bp-sheet-foot">
@@ -289,6 +298,12 @@ function archivedHref(): string {
           </a>
         )
       }
+      {/* Setlists' way in on a phone, where the tab bar has no room for them
+          (see `AppLayout`). A link, not a pill: it goes somewhere. */}
+      <a href="/setlists" class="bp-btn bp-btn-quiet bp-btn-xs">
+        <ListOrdered size={14} aria-hidden="true" />
+        {t.shell.nav.setlists}
+      </a>
     </div>
 
     {/* The plain count lives in the title now ("Skladby (8)"). A search or

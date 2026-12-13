@@ -1,0 +1,270 @@
+---
+// One setlist: its songs in running order, with tempo and time signature, the
+// two things the stage metronome loads for each. Every edit is a plain form
+// (move up, move down, remove, add) so the page works without JS; see
+// `server/pages/setlists.ts` for how a press against a list that changed in
+// the meantime is refused rather than moving the wrong song.
+import { formatLongDate, messages, validationMessage } from "@bandplate/i18n";
+import Banner from "@bandplate/ui/components/Banner.astro";
+import Field from "@bandplate/ui/components/Field.astro";
+import ArrowDown from "@lucide/astro/icons/arrow-down";
+import ArrowUp from "@lucide/astro/icons/arrow-up";
+import Pencil from "@lucide/astro/icons/pencil";
+import X from "@lucide/astro/icons/x";
+import RecordSheet from "../../components/RecordSheet.astro";
+import AppLayout from "../../layouts/AppLayout.astro";
+import { getAppDeps } from "../../server/app.js";
+import { isSameOrigin } from "../../server/csrf.js";
+import {
+  editSetlistItems,
+  getSetlistPageData,
+  type SetlistField,
+  setlistDateMs,
+  setSetlistArchived,
+  updateSetlist,
+} from "../../server/pages/setlists.js";
+
+const principal = Astro.locals.principal;
+if (!principal) {
+  return Astro.redirect("/login");
+}
+
+const { id } = Astro.params;
+if (!id) {
+  return Astro.redirect("/setlists");
+}
+
+const appDeps = await getAppDeps();
+const locale = Astro.locals.locale;
+const t = messages(locale);
+const ts = t.setlists;
+
+let editError: string | undefined;
+let editErrorField: SetlistField | undefined;
+let formError: string | undefined;
+
+if (Astro.request.method === "POST") {
+  if (!isSameOrigin(Astro.request, appDeps.config.appOrigin)) {
+    formError = t.common.originError;
+  } else {
+    const formData = await Astro.request.formData();
+    const intent = formData.get("intent");
+    const now = appDeps.clock.now();
+    if (intent === "update") {
+      const result = await updateSetlist(appDeps.db, now, id, formData);
+      if (result.kind === "ok") {
+        return Astro.redirect(`/setlists/${id}?saved=1`);
+      }
+      if (result.kind === "not_found") {
+        formError = ts.gone;
+      } else {
+        editError = validationMessage(locale, result.error);
+        editErrorField = result.field;
+      }
+    } else if (intent === "archive" || intent === "unarchive") {
+      const result = await setSetlistArchived(appDeps.db, now, id, intent === "archive");
+      if (result.kind === "ok") {
+        return Astro.redirect(
+          intent === "archive" ? "/setlists?archived_ok=1" : `/setlists/${id}?saved=1`,
+        );
+      }
+      formError = ts.gone;
+    } else if (intent === "items") {
+      const result = await editSetlistItems(appDeps.db, now, id, formData);
+      if (result.kind === "ok") {
+        // Back to the list, at the list: a run of moves should not scroll to
+        // the top after every press.
+        return Astro.redirect(`/setlists/${id}#songs`);
+      }
+      formError =
+        result.kind === "not_found"
+          ? ts.gone
+          : result.kind === "unknown_song"
+            ? ts.unknownSong
+            : ts.stale;
+    }
+  }
+}
+
+const data = await getSetlistPageData(appDeps.db, id);
+if (!data) {
+  return new Response(null, { status: 404 });
+}
+const { setlist, entries, songs } = data;
+const isArchived = setlist.archivedAt !== null;
+const saved = Astro.url.searchParams.get("saved") === "1";
+const dateLabel = setlist.date ? formatLongDate(locale, setlistDateMs(setlist.date)) : ts.noDate;
+---
+
+<AppLayout title={setlist.name} headerTitle={setlist.name} principal={principal} current="setlists">
+  <button
+    slot="header-end"
+    type="button"
+    class="bp-btn bp-btn-secondary bp-btn-xs bp-btn-icon"
+    data-sheet-open="edit-setlist"
+    aria-label={ts.edit}
+    title={ts.edit}
+  >
+    <Pencil size={16} stroke-width={1.75} aria-hidden="true" />
+  </button>
+  <div class="bp-stack">
+    <div class="bp-title-row">
+      <h1 class="bp-page-title">{setlist.name}</h1>
+      <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm bp-titled-action" data-sheet-open="edit-setlist">
+        {ts.edit}
+      </button>
+    </div>
+    <p class="bp-field-hint bp-m0">
+      {dateLabel} · {ts.songCount(entries.length)}
+    </p>
+
+    {saved && <Banner kind="success">{ts.saved}</Banner>}
+    {isArchived && <Banner kind="info">{ts.archivedBanner}</Banner>}
+    {formError && <Banner kind="error">{formError}</Banner>}
+
+    <RecordSheet id="edit-setlist" eyebrow={ts.editEyebrow} title={setlist.name}>
+      <form method="post" class="bp-sheet-form" novalidate>
+        <input type="hidden" name="intent" value="update" />
+        <div class="bp-sheet-body">
+          <Field
+            label={ts.nameLabel}
+            name="name"
+            required
+            autocomplete="off"
+            value={setlist.name}
+            hint={ts.nameHint}
+            error={editErrorField === "name" ? editError : undefined}
+          />
+          <Field
+            label={ts.dateLabel}
+            name="date"
+            type="date"
+            value={setlist.date ?? ""}
+            hint={ts.dateHint}
+            error={editErrorField === "date" ? editError : undefined}
+          />
+        </div>
+        <div class="bp-sheet-foot">
+          <button type="submit" class="bp-btn bp-btn-primary">{ts.save}</button>
+          <button type="button" class="bp-btn bp-btn-secondary" data-sheet-close>{ts.cancel}</button>
+        </div>
+      </form>
+      <form method="post" class="bp-sheet-extras">
+        <input type="hidden" name="intent" value={isArchived ? "unarchive" : "archive"} />
+        <p class="bp-sheet-hint bp-m0">{ts.archiveHint}</p>
+        <button type="submit" class="bp-btn bp-btn-secondary bp-btn-sm">
+          {isArchived ? ts.unarchiveThis : ts.archiveThis}
+        </button>
+      </form>
+    </RecordSheet>
+
+    <section id="songs" class="bp-stack bp-stack-tight">
+      {
+        entries.length === 0 ? (
+          <div class="bp-empty-state">
+            <p>{ts.emptyList}</p>
+          </div>
+        ) : (
+          <table class="bp-table bp-table--no-stack">
+            <thead>
+              <tr>
+                <th scope="col"><span class="bp-visually-hidden">#</span></th>
+                <th scope="col">{t.songs.titleLabel}</th>
+                <th scope="col">{t.songs.tempoLabel}</th>
+                <th scope="col">{t.songs.timeSignatureLabel}</th>
+                <th scope="col"><span class="bp-visually-hidden">{t.admin.colActions}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((entry, index) => (
+                <tr>
+                  <td class="bp-table-quiet">{index + 1}</td>
+                  <td>
+                    <a href={`/songs/${entry.slug}`}>{entry.title}</a>
+                    {entry.songArchived && <span class="bp-kind"> {ts.songArchived}</span>}
+                  </td>
+                  <td>{entry.tempoBpm ? t.songs.bpm(entry.tempoBpm) : "—"}</td>
+                  <td>{entry.timeSignature ?? "—"}</td>
+                  <td>
+                    <div class="bp-pills">
+                      {index > 0 && (
+                        <form method="post">
+                          <input type="hidden" name="intent" value="items" />
+                          <input type="hidden" name="op" value="up" />
+                          <input type="hidden" name="index" value={String(index)} />
+                          <input type="hidden" name="songId" value={entry.songId} />
+                          <button
+                            type="submit"
+                            class="bp-btn bp-btn-quiet bp-btn-xs bp-btn-icon"
+                            aria-label={ts.moveUp(entry.title)}
+                            title={ts.moveUp(entry.title)}
+                          >
+                            <ArrowUp size={16} aria-hidden="true" />
+                          </button>
+                        </form>
+                      )}
+                      {index < entries.length - 1 && (
+                        <form method="post">
+                          <input type="hidden" name="intent" value="items" />
+                          <input type="hidden" name="op" value="down" />
+                          <input type="hidden" name="index" value={String(index)} />
+                          <input type="hidden" name="songId" value={entry.songId} />
+                          <button
+                            type="submit"
+                            class="bp-btn bp-btn-quiet bp-btn-xs bp-btn-icon"
+                            aria-label={ts.moveDown(entry.title)}
+                            title={ts.moveDown(entry.title)}
+                          >
+                            <ArrowDown size={16} aria-hidden="true" />
+                          </button>
+                        </form>
+                      )}
+                      <form method="post">
+                        <input type="hidden" name="intent" value="items" />
+                        <input type="hidden" name="op" value="remove" />
+                        <input type="hidden" name="index" value={String(index)} />
+                        <input type="hidden" name="songId" value={entry.songId} />
+                        <button
+                          type="submit"
+                          class="bp-btn bp-btn-quiet bp-btn-xs bp-btn-icon"
+                          aria-label={ts.remove(entry.title)}
+                          title={ts.remove(entry.title)}
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      }
+
+      {
+        songs.length === 0 ? (
+          <p class="bp-field-hint bp-m0">{ts.noSongsInLibrary}</p>
+        ) : (
+          <form method="post" class="bp-stack bp-stack-tight">
+            <input type="hidden" name="intent" value="items" />
+            <input type="hidden" name="op" value="add" />
+            <Field as="select" label={ts.addSongLabel} name="songId" required>
+              <option value="">{ts.pickSong}</option>
+              {songs.map((song) => (
+                <option value={song.id}>
+                  {[song.title, song.tempoBpm ? t.songs.bpm(song.tempoBpm) : undefined, song.timeSignature]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </option>
+              ))}
+            </Field>
+            <div>
+              <button type="submit" class="bp-btn bp-btn-primary bp-btn-sm">{ts.addSongCta}</button>
+            </div>
+          </form>
+        )
+      }
+    </section>
+  </div>
+</AppLayout>

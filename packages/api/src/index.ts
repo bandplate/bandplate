@@ -21,6 +21,7 @@ import { registerAudioRoutes } from "./routes/audio.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerFavoriteRoutes } from "./routes/favorites.js";
 import { registerIngestRoutes } from "./routes/ingest/index.js";
+import { registerLibraryRoutes } from "./routes/library.js";
 import { registerPublicShareRoutes } from "./routes/public-share.js";
 import { registerPushRoutes } from "./routes/push.js";
 import { registerSetupRoutes } from "./routes/setup.js";
@@ -149,6 +150,7 @@ export function buildRoutedApp(deps: AppDeps): { app: Hono<AppEnv>; router: Guar
   registerIngestRoutes(router, { db: deps.db, clock: deps.clock, storage: deps.storage });
   registerTakeAssetRoutes(router, { db: deps.db, clock: deps.clock, storage: deps.storage });
   registerStashRoutes(router, { db: deps.db, clock: deps.clock });
+  registerLibraryRoutes(router, { db: deps.db });
 
   // The structural backstop: fails app construction itself if any route on
   // the live Hono instance doesn't correspond to a GuardedRouter

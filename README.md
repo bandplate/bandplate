@@ -115,6 +115,12 @@ configured, each member can turn on notifications per device: new takes
 from rehearsals, a Sunday reminder about takes still waiting for your vote,
 and new songs or chord and lyric changes.
 
+**Setlists, for the stage.** A setlist is a name, an optional date and songs
+in running order, each with the tempo and time signature it carries on its
+song page. It is the one band-management feature here, and it exists because
+a stage metronome needs to know what comes next (see below). No gig
+calendar grows out of it.
+
 **Everything else is deliberately small.** Sign-in is a link in an email, no
 passwords. Members are added by an admin. Two languages ship (English and
 Czech) and adding a third is a file. The theme is light, dark or the
@@ -174,6 +180,25 @@ per-instrument stems, and pushes the lot over the contract above.
 It is a separate repo and not a dependency. If you use a different DAW, the
 contract is the whole interface — and the bridge you write is a render step
 plus the four lines above.
+
+## Reading it from a device
+
+The songs and setlists are also read-only JSON, for something on stage that
+has no browser. The first reader is the band's own ESP32 click-track
+metronome, which syncs over WiFi before a gig:
+
+```
+GET /api/songs     → { songs: [{ id, title, tempoBpm, timeSignature }] }
+GET /api/setlists  → { setlists: [{ id, name, date, items: [
+                       { songId, title, tempoBpm, timeSignature } ] }] }
+```
+
+Issue a token at `/admin/tokens` with `songs:read` and `setlists:read` and
+send it as `Authorization: Bearer bpk_…`. The shape is kept to what a click
+track needs (no lyrics, chords or notes) because the device parses it in a
+few kilobytes of RAM. Archived songs and setlists are left out; setlists come
+newest date first. `tempoBpm` and `timeSignature` (`"6/8"`) are `null` when
+nobody wrote one down. See `packages/api/src/routes/library.ts`.
 
 ## Try it locally
 

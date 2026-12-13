@@ -11,6 +11,11 @@ export const SCOPES = [
   "takes:write",
   "events:read",
   "events:write",
+  // Setlists: ordered songs for a gig. Their own pair rather than riding on
+  // `songs:*`, so a stage device's token can read the running order without
+  // also being able to read (or a future policy, change) everything else.
+  "setlists:read",
+  "setlists:write",
   "votes:write",
   // A member's own favorite/pin, on a song, take, OR event — NOT
   // folded into `votes:write`. Voting only ever applies to takes and is
@@ -74,6 +79,8 @@ const MEMBER_SCOPES: readonly Scope[] = [
   "takes:write",
   "events:read",
   "events:write",
+  "setlists:read",
+  "setlists:write",
   "votes:write",
   "favorites:write",
   "notifications:write",

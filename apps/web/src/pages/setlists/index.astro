@@ -1,0 +1,151 @@
+---
+// The setlists: what a gig plays, in order. Newest date first, undated ones
+// last, archived ones behind their own pill. A setlist is created here with a
+// name and an optional date; its songs go in on its own page.
+//
+// The stage metronome reads the same list over `GET /api/setlists`, so this
+// page and that endpoint order setlists the same way (`setlistsRepo.list`).
+import { formatLongDate, messages, validationMessage } from "@bandplate/i18n";
+import Banner from "@bandplate/ui/components/Banner.astro";
+import Field from "@bandplate/ui/components/Field.astro";
+import Plus from "@lucide/astro/icons/plus";
+import RecordSheet from "../../components/RecordSheet.astro";
+import AppLayout from "../../layouts/AppLayout.astro";
+import { getAppDeps } from "../../server/app.js";
+import { isSameOrigin } from "../../server/csrf.js";
+import {
+  createSetlist,
+  listSetlistsForIndex,
+  type SetlistField,
+  setlistDateMs,
+} from "../../server/pages/setlists.js";
+
+const principal = Astro.locals.principal;
+if (!principal) {
+  return Astro.redirect("/login");
+}
+
+const appDeps = await getAppDeps();
+const locale = Astro.locals.locale;
+const t = messages(locale);
+const ts = t.setlists;
+
+let createError: string | undefined;
+let createErrorField: SetlistField | undefined;
+let formError: string | undefined;
+
+if (Astro.request.method === "POST") {
+  if (!isSameOrigin(Astro.request, appDeps.config.appOrigin)) {
+    formError = t.common.originError;
+  } else {
+    const formData = await Astro.request.formData();
+    if (formData.get("intent") === "create") {
+      const result = await createSetlist(appDeps.db, appDeps.clock.now(), formData);
+      if (result.kind === "ok") {
+        // Straight to it, because the next thing you do is put songs in it.
+        return Astro.redirect(`/setlists/${result.setlist.id}`);
+      }
+      createError = validationMessage(locale, result.error);
+      createErrorField = result.field;
+    }
+  }
+}
+
+const viewingArchive = Astro.url.searchParams.get("archived") === "1";
+const { setlists, archivedCount } = await listSetlistsForIndex(appDeps.db, viewingArchive);
+const justArchived = Astro.url.searchParams.get("archived_ok") === "1";
+---
+
+<AppLayout title={ts.title} headerTitle={ts.title} headerCount={setlists.length} principal={principal} current="setlists">
+  <button
+    slot="header-end"
+    type="button"
+    class="bp-btn bp-btn-primary bp-btn-xs"
+    data-sheet-open="add-setlist"
+    aria-label={ts.addSetlist}
+  >
+    <Plus size={14} aria-hidden="true" />
+    {t.shell.headerAdd}
+  </button>
+  <div class="bp-stack">
+    <div class="bp-title-row">
+      <h1 class="bp-page-title">
+        {ts.title}{" "}<span class="bp-title-count">({setlists.length})</span>
+      </h1>
+      <button type="button" class="bp-btn bp-btn-primary bp-btn-sm bp-titled-action" data-sheet-open="add-setlist">
+        <Plus size={16} aria-hidden="true" />
+        {ts.addSetlist}
+      </button>
+    </div>
+
+    {justArchived && <Banner kind="success">{ts.saved}</Banner>}
+    {formError && <Banner kind="error">{formError}</Banner>}
+
+    <RecordSheet id="add-setlist" eyebrow={ts.addEyebrow} title={ts.addTitle} subtitle={ts.addSubtitle}>
+      <form method="post" class="bp-sheet-form" novalidate>
+        <input type="hidden" name="intent" value="create" />
+        <div class="bp-sheet-body">
+          <Field
+            label={ts.nameLabel}
+            name="name"
+            required
+            autocomplete="off"
+            hint={ts.nameHint}
+            error={createErrorField === "name" ? createError : undefined}
+          />
+          <Field
+            label={ts.dateLabel}
+            name="date"
+            type="date"
+            hint={ts.dateHint}
+            error={createErrorField === "date" ? createError : undefined}
+          />
+        </div>
+        <div class="bp-sheet-foot">
+          <button type="submit" class="bp-btn bp-btn-primary">{ts.addSetlist}</button>
+          <button type="button" class="bp-btn bp-btn-secondary" data-sheet-close>{ts.cancel}</button>
+        </div>
+      </form>
+    </RecordSheet>
+
+    {
+      (archivedCount > 0 || viewingArchive) && (
+        <div class="bp-pills">
+          <a
+            href={viewingArchive ? "/setlists" : "/setlists?archived=1"}
+            class="bp-btn bp-btn-quiet bp-btn-xs"
+            aria-pressed={viewingArchive ? "true" : "false"}
+          >
+            {ts.archived}
+          </a>
+        </div>
+      )
+    }
+
+    {
+      setlists.length === 0 ? (
+        <div class="bp-empty-state">
+          <p>{viewingArchive ? ts.emptyArchived : ts.empty}</p>
+        </div>
+      ) : (
+        <div class="bp-song-list">
+          {setlists.map((setlist) => (
+            <div class="bp-song-row">
+              <a href={`/setlists/${setlist.id}`} class="bp-song-row-link">
+                <span class="bp-song-row-main">
+                  <span class="bp-song-title">{setlist.name}</span>
+                  <span class="bp-song-row-meta">
+                    {setlist.date ? formatLongDate(locale, setlistDateMs(setlist.date)) : ts.noDate}
+                  </span>
+                </span>
+                <span class="bp-song-row-stats">
+                  <span>{ts.songCount(setlist.songCount)}</span>
+                </span>
+              </a>
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</AppLayout>

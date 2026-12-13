@@ -15,6 +15,7 @@ import * as assetsRepo from "./assets.js";
 import { chunk } from "./chunk.js";
 import { escapeLikePattern } from "./like-pattern.js";
 import { DEFAULT_PAGE_SIZE, type PageArgs, type Paged } from "./pagination.js";
+import * as setlistsRepo from "./setlists.js";
 import * as shareLinksRepo from "./share-links.js";
 import { bandTakeCondition } from "./take-visibility.js";
 import * as takesRepo from "./takes.js";
@@ -28,6 +29,7 @@ export interface CreateSongInput {
   title: string;
   slug: string;
   tempoBpm?: number | null;
+  timeSignature?: string | null;
   musicalKey?: string | null;
   chordProgression?: string | null;
   lyrics?: string | null;
@@ -46,6 +48,7 @@ export async function create(db: Db, input: CreateSongInput): Promise<Song> {
       titleNorm: normalizeTitle(input.title),
       slug: input.slug,
       tempoBpm: input.tempoBpm ?? null,
+      timeSignature: input.timeSignature ?? null,
       musicalKey: input.musicalKey ?? null,
       chordProgression: input.chordProgression ?? null,
       lyrics: input.lyrics ?? null,
@@ -85,6 +88,7 @@ export async function createWithAlias(
     titleNorm: normalizeTitle(input.title),
     slug: input.slug,
     tempoBpm: input.tempoBpm ?? null,
+    timeSignature: input.timeSignature ?? null,
     musicalKey: input.musicalKey ?? null,
     chordProgression: input.chordProgression ?? null,
     lyrics: input.lyrics ?? null,
@@ -129,6 +133,7 @@ export function buildCreateStatement(db: Db, input: CreateSongInput) {
     titleNorm: normalizeTitle(input.title),
     slug: input.slug,
     tempoBpm: input.tempoBpm ?? null,
+    timeSignature: input.timeSignature ?? null,
     musicalKey: input.musicalKey ?? null,
     chordProgression: input.chordProgression ?? null,
     lyrics: input.lyrics ?? null,
@@ -146,6 +151,7 @@ export function buildCreateStatement(db: Db, input: CreateSongInput) {
 export interface UpdateSongInput {
   title?: string;
   tempoBpm?: number | null;
+  timeSignature?: string | null;
   musicalKey?: string | null;
   chordProgression?: string | null;
   lyrics?: string | null;
@@ -285,6 +291,28 @@ export function buildListRead(db: Db, options: ListSongsOptions = {}): Read<Song
       .orderBy(songs.titleNorm),
     (rows) => rows,
   );
+}
+
+/** What `GET /api/songs` hands out: only what a click track needs, by title. */
+export interface SongForApi {
+  id: string;
+  title: string;
+  tempoBpm: number | null;
+  timeSignature: string | null;
+}
+
+/** Non-archived songs, four columns each, in `list`'s order. */
+export async function listForApi(db: Db): Promise<SongForApi[]> {
+  return db
+    .select({
+      id: songs.id,
+      title: songs.title,
+      tempoBpm: songs.tempoBpm,
+      timeSignature: songs.timeSignature,
+    })
+    .from(songs)
+    .where(isNull(songs.archivedAt))
+    .orderBy(songs.titleNorm);
 }
 
 export interface SongWithStats extends Song {
@@ -545,6 +573,7 @@ export async function remove(db: Db, id: string): Promise<void> {
     db.delete(songChartChanges).where(eq(songChartChanges.songId, id)),
     db.delete(favorites).where(and(eq(favorites.targetType, "song"), eq(favorites.targetId, id))),
     shareLinksRepo.buildRemoveForTargetStatement(db, "song", id),
+    setlistsRepo.buildRemoveSongStatement(db, id),
     db.delete(songs).where(eq(songs.id, id)),
   ]);
 }

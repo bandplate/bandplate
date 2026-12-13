@@ -35,6 +35,9 @@ export const validation = {
 
   tempoPositive: "Tempo has to be a positive number.",
   tempoCeiling: "That tempo looks wrong — 400 bpm is the ceiling.",
+  timeSignatureInvalid: "Write the time signature as beats/note, like 4/4 or 7/8.",
+
+  nameRequired: "Enter a name.",
 
   statusOrRoleRequired: "At least one of status or role is required.",
 };

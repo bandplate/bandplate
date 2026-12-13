@@ -81,6 +81,14 @@ const IDENTICAL_IS_FINE = new Set<string>([
 
 /** Arguments to call a function-valued entry with, keyed by its dotted path. */
 const FIXTURES: Record<string, { label: string; args: unknown[] }[]> = {
+  "setlists.songCount": [
+    { label: "one", args: [1] },
+    { label: "few", args: [3] },
+    { label: "other", args: [12] },
+  ],
+  "setlists.moveUp": [{ label: "t", args: ["Nightbus"] }],
+  "setlists.moveDown": [{ label: "t", args: ["Nightbus"] }],
+  "setlists.remove": [{ label: "t", args: ["Nightbus"] }],
   "admin.revokedCount": [
     { label: "one", args: [1] },
     { label: "many", args: [7] },

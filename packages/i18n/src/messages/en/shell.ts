@@ -18,6 +18,7 @@ export const shell = {
     home: "Home",
     songs: "Songs",
     events: "Events",
+    setlists: "Setlists",
     takes: "Takes",
     me: "Me",
     admin: "Admin",

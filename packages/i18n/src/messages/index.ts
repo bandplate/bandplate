@@ -20,6 +20,7 @@ import { meByLocale } from "./me.js";
 import { mixerByLocale } from "./mixer.js";
 import { playerByLocale } from "./player.js";
 import { pushByLocale } from "./push.js";
+import { setlistsByLocale } from "./setlists.js";
 import { shellByLocale } from "./shell.js";
 import { songsByLocale } from "./songs.js";
 import { stashByLocale } from "./stash.js";
@@ -40,6 +41,7 @@ const CATALOG = {
     mixer: mixerByLocale.en,
     player: playerByLocale.en,
     push: pushByLocale.en,
+    setlists: setlistsByLocale.en,
     shell: shellByLocale.en,
     songs: songsByLocale.en,
     stash: stashByLocale.en,
@@ -59,6 +61,7 @@ const CATALOG = {
     mixer: mixerByLocale.cs,
     player: playerByLocale.cs,
     push: pushByLocale.cs,
+    setlists: setlistsByLocale.cs,
     shell: shellByLocale.cs,
     songs: songsByLocale.cs,
     stash: stashByLocale.cs,

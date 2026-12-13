@@ -33,6 +33,7 @@ export { LANGUAGE_NAMES, meMessages } from "./messages/me.js";
 export { mixerMessages } from "./messages/mixer.js";
 export { playerMessages } from "./messages/player.js";
 export { pushMessages } from "./messages/push.js";
+export { setlistsMessages } from "./messages/setlists.js";
 export { shellMessages } from "./messages/shell.js";
 export { songsMessages } from "./messages/songs.js";
 export { stashMessages } from "./messages/stash.js";

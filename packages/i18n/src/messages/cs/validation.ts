@@ -31,6 +31,10 @@ export const validation = {
   tempoPositive: "Tempo musí být kladné číslo.", // en: Tempo has to be a positive number.
   // en: That tempo looks wrong — 400 bpm is the ceiling.
   tempoCeiling: "Takové tempo nedává smysl. Strop je 400 bpm.",
+  // en: Write the time signature as beats/note, like 4/4 or 7/8.
+  timeSignatureInvalid: "Takt napiš jako doby/hodnota, třeba 4/4 nebo 7/8.",
+
+  nameRequired: "Zadej název.", // en: Enter a name.
 
   // en: At least one of status or role is required.
   statusOrRoleRequired: "Musí být zadaný aspoň stav nebo role.",

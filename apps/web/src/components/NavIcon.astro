@@ -12,12 +12,14 @@
 //   - instruments: a list of music, because the page is a vocabulary; no
 //     single instrument can stand for the whole of it.
 //   - tokens: a key, because a service token is handed OUT.
+//   - setlists: a numbered list, because the order is the whole point.
 import Calendar from "@lucide/astro/icons/calendar";
 import CassetteTape from "@lucide/astro/icons/cassette-tape";
 import House from "@lucide/astro/icons/house";
 import KeyRound from "@lucide/astro/icons/key-round";
 import LayoutGrid from "@lucide/astro/icons/layout-grid";
 import ListMusic from "@lucide/astro/icons/list-music";
+import ListOrdered from "@lucide/astro/icons/list-ordered";
 import Music from "@lucide/astro/icons/music";
 import SlidersVertical from "@lucide/astro/icons/sliders-vertical";
 import User from "@lucide/astro/icons/user";
@@ -28,6 +30,7 @@ export interface Props {
     | "home"
     | "songs"
     | "events"
+    | "setlists"
     | "takes"
     | "admin"
     | "me"
@@ -41,6 +44,7 @@ const ICONS = {
   home: House,
   songs: Music,
   events: Calendar,
+  setlists: ListOrdered,
   takes: CassetteTape,
   admin: SlidersVertical,
   me: User,

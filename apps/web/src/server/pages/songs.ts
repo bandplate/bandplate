@@ -349,10 +349,35 @@ function optionalNumber(value: FormDataEntryValue | null): string | undefined {
 const titleSchema = z.string().trim().min(1, "titleRequired").max(300);
 const tempoSchema = z.coerce.number().positive("tempoPositive").max(400, "tempoCeiling").optional();
 
+/**
+ * "N/D": 1 to 32 beats over a power-of-two note value up to 32. Spaces are
+ * forgiven ("6 / 8"), and the stored form is always the tight one, since the
+ * stage metronome parses it back out of `GET /api/songs`.
+ */
+export function normalizeTimeSignature(value: string): string | undefined {
+  const match = /^(\d{1,2})\s*\/\s*(\d{1,2})$/.exec(value.trim());
+  if (!match) {
+    return undefined;
+  }
+  const beats = Number(match[1]);
+  const unit = Number(match[2]);
+  if (beats < 1 || beats > 32 || ![1, 2, 4, 8, 16, 32].includes(unit)) {
+    return undefined;
+  }
+  return `${beats}/${unit}`;
+}
+
+const timeSignatureSchema = z
+  .string()
+  .nullable()
+  .transform((v) => (v === null ? null : normalizeTimeSignature(v)))
+  .refine((v): v is string | null => v !== undefined, "timeSignatureInvalid");
+
 const songFieldsSchema = z.object({
   title: titleSchema,
   musicalKey: z.string().trim().max(60).nullable(),
   tempoBpm: tempoSchema,
+  timeSignature: timeSignatureSchema,
   chordProgression: z.string().trim().max(20_000).nullable(),
   lyrics: z.string().trim().max(50_000).nullable(),
   notes: z.string().trim().max(20_000).nullable(),
@@ -362,6 +387,7 @@ export type SongField =
   | "title"
   | "musicalKey"
   | "tempoBpm"
+  | "timeSignature"
   | "chordProgression"
   | "lyrics"
   | "notes";
@@ -381,6 +407,7 @@ function parseSongFields(formData: FormData) {
     title: formData.get("title"),
     musicalKey: optionalText(formData.get("musicalKey")),
     tempoBpm: optionalNumber(formData.get("tempoBpm")),
+    timeSignature: optionalText(formData.get("timeSignature")),
     chordProgression: optionalText(formData.get("chordProgression")),
     lyrics: optionalText(formData.get("lyrics")),
     notes: optionalText(formData.get("notes")),
@@ -429,6 +456,7 @@ export async function createSong(
       slug,
       musicalKey: parsed.data.musicalKey,
       tempoBpm: parsed.data.tempoBpm ?? null,
+      timeSignature: parsed.data.timeSignature,
       chordProgression: parsed.data.chordProgression,
       lyrics: parsed.data.lyrics,
       notes: parsed.data.notes,
@@ -494,6 +522,7 @@ export async function updateSong(
     title: parsed.data.title,
     musicalKey: parsed.data.musicalKey,
     tempoBpm: parsed.data.tempoBpm ?? null,
+    timeSignature: parsed.data.timeSignature,
     chordProgression: parsed.data.chordProgression,
     lyrics: parsed.data.lyrics,
     notes: parsed.data.notes,

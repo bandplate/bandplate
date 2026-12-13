@@ -29,6 +29,9 @@ export const songs = {
   keyHint: "Jak to říkáš ty: Am, F# dorská.", // en: However you say it — Am, F# dorian.
   tempoLabel: "Tempo", // en: Tempo
   tempoHint: "Údery za minutu.", // en: Beats per minute.
+  timeSignatureLabel: "Takt", // en: Time signature
+  // en: Like 4/4, 6/8 or 7/8. The stage metronome counts in this.
+  timeSignatureHint: "Třeba 4/4, 6/8 nebo 7/8. Podle toho počítá metronom na pódiu.",
   notesLabel: "Poznámky", // en: Notes
   // en: Anything the band needs to remember about playing it.
   notesHint: "Cokoli, co si kapela potřebuje k hraní pamatovat.",

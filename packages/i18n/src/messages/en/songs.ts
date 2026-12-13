@@ -14,6 +14,8 @@ export const songs = {
   keyHint: "However you say it — Am, F# dorian.",
   tempoLabel: "Tempo",
   tempoHint: "Beats per minute.",
+  timeSignatureLabel: "Time signature",
+  timeSignatureHint: "Like 4/4, 6/8 or 7/8. The stage metronome counts in this.",
   notesLabel: "Notes",
   notesHint: "Anything the band needs to remember about playing it.",
   cancel: "Cancel",

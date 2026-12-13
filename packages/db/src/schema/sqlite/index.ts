@@ -274,6 +274,10 @@ export const songs = sqliteTable(
     titleNorm: text("title_norm").notNull(),
     slug: text("slug").notNull().unique(),
     tempoBpm: real("tempo_bpm"),
+    // "N/D", e.g. "4/4", "6/8", "7/8". NULL means nobody wrote one down; a
+    // reader that needs a value (the metronome API) treats it as 4/4 itself
+    // rather than this column pretending to know.
+    timeSignature: text("time_signature"),
     // Free text, e.g. "Am", "F# dorian".
     musicalKey: text("musical_key"),
     chordProgression: text("chord_progression"),
@@ -690,4 +694,46 @@ export const shareLinks = sqliteTable(
     publicAt: ts("public_at"),
   },
   (t) => [uniqueIndex("share_links_kind_target_id_idx").on(t.kind, t.targetId)],
+);
+
+// ---------------------------------------------------------------------------
+// setlists
+// ---------------------------------------------------------------------------
+
+/**
+ * A setlist: the songs a gig (or a rehearsal) plays, in order. Added for the
+ * band's stage metronome, which pulls them over `GET /api/setlists`; the app
+ * itself only lists and edits them.
+ *
+ * `date` is a plain `YYYY-MM-DD` string, not a timestamp: a setlist is for "the
+ * gig on Saturday", with no time and no time zone, and the API hands it out
+ * exactly as stored.
+ */
+export const setlists = sqliteTable("setlists", {
+  id: id(),
+  name: text("name").notNull(),
+  date: text("date"),
+  archivedAt: ts("archived_at"),
+  createdAt: ts("created_at").notNull(),
+  updatedAt: ts("updated_at").notNull(),
+});
+
+/**
+ * One song in a setlist, at `position` (0-based, dense). The same song may
+ * appear twice (an encore), so the key is `(setlist_id, position)`, not the
+ * song. No `.references()` on `song_id` for the same reason `shareLinks` has
+ * none: FKs are never enforced here, and `songsRepo.remove` drops a deleted
+ * song's rows explicitly.
+ */
+export const setlistItems = sqliteTable(
+  "setlist_items",
+  {
+    setlistId: text("setlist_id").notNull(),
+    position: integer("position").notNull(),
+    songId: text("song_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.setlistId, t.position] }),
+    index("setlist_items_song_id_idx").on(t.songId),
+  ],
 );

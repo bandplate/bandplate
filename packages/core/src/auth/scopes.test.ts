@@ -3,7 +3,7 @@ import { hasAllScopes } from "./principal.js";
 import { SCOPES, scopesForRole } from "./scopes.js";
 
 describe("scopesForRole", () => {
-  it("gives members every :read scope, the three content :write scopes, votes, favorites and notifications", () => {
+  it("gives members every :read scope, the content :write scopes, votes, favorites and notifications", () => {
     const scopes = scopesForRole("member");
     expect(scopes.sort()).toEqual(
       [
@@ -13,6 +13,8 @@ describe("scopesForRole", () => {
         "takes:write",
         "events:read",
         "events:write",
+        "setlists:read",
+        "setlists:write",
         "votes:write",
         "favorites:write",
         "notifications:write",

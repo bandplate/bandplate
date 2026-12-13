@@ -28,6 +28,7 @@ export const shell = {
     home: "Domů", // en: Home
     songs: "Skladby", // en: Songs
     events: "Akce", // en: Events
+    setlists: "Setlisty", // en: Setlists
     takes: "Nahrávky", // en: Takes  — see the glossary note above
     me: "Já", // en: Me
     admin: "Správa", // en: Admin

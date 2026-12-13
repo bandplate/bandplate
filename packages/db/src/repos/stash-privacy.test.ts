@@ -582,6 +582,7 @@ const songsAllowed: AllowFor<typeof songsRepo> = {
   findByTitleNorm: "reads songs only",
   findByAlias: "reads songs only",
   list: "reads songs only",
+  listForApi: "reads songs only",
   listAliases: "reads song aliases only",
   listInstrumentNotes: "reads song notes only",
   setInstrumentNote: WRITE,

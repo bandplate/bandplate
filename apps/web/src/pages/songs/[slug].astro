@@ -207,9 +207,11 @@ const foldedTakes = takes.slice(TAKES_BEFORE_FOLD);
 // fold, or "show more" would land on a row hidden inside it.
 const foldOpen =
   list.mode === "more" && list.args.limit > SONG_TAKES_PER_PAGE && list.total > SONG_TAKES_PER_PAGE;
-const metaParts = [song.musicalKey, song.tempoBpm ? t.songs.bpm(song.tempoBpm) : undefined].filter(
-  Boolean,
-);
+const metaParts = [
+  song.musicalKey,
+  song.tempoBpm ? t.songs.bpm(song.tempoBpm) : undefined,
+  song.timeSignature,
+].filter(Boolean);
 // An interleaved chart (chords above their matching lyric section) when a
 // recognized section label exists on either side, or the original raw
 // two-block layout (chords, then lyrics, blank lines intact) when nothing
@@ -471,6 +473,15 @@ const lineUp = pageRoster(
               max="400"
               value={song.tempoBpm ? String(song.tempoBpm) : ""}
               error={editErrorField === "tempoBpm" ? editError : undefined}
+            />
+            <Field
+              label={t.songs.timeSignatureLabel}
+              name="timeSignature"
+              autocomplete="off"
+              placeholder="4/4"
+              value={song.timeSignature ?? ""}
+              hint={t.songs.timeSignatureHint}
+              error={editErrorField === "timeSignature" ? editError : undefined}
             />
           </div>
           {/* Sections rather than two boxes with two contradictory formats —
